@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
@@ -5,8 +7,15 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val keyPropertiesFile = rootProject.file("key.properties")
+val keyProperties = Properties()
+
+if (keyPropertiesFile.exists()) {
+    keyPropertiesFile.inputStream().use(keyProperties::load)
+}
+
 android {
-    namespace = "com.example.chatbot"
+    namespace = "id.ac.trisakti.sis.mobile"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -20,8 +29,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.chatbot"
+        applicationId = "id.ac.trisakti.sis.mobile"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -30,11 +38,48 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (keyPropertiesFile.exists()) {
+            create("release") {
+                storeFile = keyProperties.getProperty("storeFile")
+                    ?.takeIf(String::isNotBlank)
+                    ?.let(::file)
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            if (keyPropertiesFile.exists()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+        }
+    }
+}
+
+gradle.taskGraph.whenReady {
+    val releaseRequested = allTasks.any { task ->
+        task.name.contains("release", ignoreCase = true)
+    }
+    if (releaseRequested) {
+        val requiredProperties = listOf(
+            "storePassword",
+            "keyPassword",
+            "keyAlias",
+            "storeFile",
+        )
+        val missingProperties = requiredProperties.filter { property ->
+            keyProperties.getProperty(property).isNullOrBlank()
+        }
+        if (!keyPropertiesFile.exists() || missingProperties.isNotEmpty()) {
+            throw GradleException(
+                "Release signing requires android/key.properties with non-empty " +
+                    "storePassword, keyPassword, keyAlias, and storeFile values. " +
+                    "Copy android/key.properties.example and provide the SIS upload keystore credentials.",
+            )
         }
     }
 }
