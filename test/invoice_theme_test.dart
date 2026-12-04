@@ -100,6 +100,36 @@ void main() {
     expect(find.text('Bayar via DOKU'), findsNothing);
     expect(find.text('Tidak ada tagihan aktif'), findsOneWidget);
   });
+
+  testWidgets('read-only invoices show balances and history without actions', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: InvoicePage(
+          readOnly: true,
+          skipInitialLoad: true,
+          initialDashboard: _dashboardData(),
+        ),
+      ),
+    );
+
+    expect(find.text('SPP Semester'), findsOneWidget);
+    expect(find.text('Biaya SKS'), findsOneWidget);
+    expect(find.byType(Checkbox), findsNothing);
+    expect(find.text('Tampilkan VA'), findsNothing);
+    expect(find.text('Hitung Ulang VA'), findsNothing);
+    expect(find.text('Bayar via DOKU'), findsNothing);
+    expect(find.text('Buat Tagihan Baru'), findsNothing);
+
+    await tester.tap(find.text('Biaya SKS'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.text('Rincian Tagihan'), findsNothing);
+
+    await tester.tap(find.text('Riwayat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pembayaran Semester'), findsOneWidget);
+  });
 }
 
 InvoiceDashboardData _dashboardData() {

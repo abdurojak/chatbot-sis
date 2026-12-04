@@ -9,6 +9,9 @@ plugins {
 
 val keyPropertiesFile = rootProject.file("key.properties")
 val keyProperties = Properties()
+val guardianBuild = providers.gradleProperty("target").orNull
+    ?.replace('\\', '/')
+    ?.endsWith("/main_guardian.dart") == true
 
 if (keyPropertiesFile.exists()) {
     keyPropertiesFile.inputStream().use(keyProperties::load)
@@ -30,6 +33,14 @@ android {
 
     defaultConfig {
         applicationId = "id.ac.trisakti.sis.mobile"
+        if (guardianBuild) {
+            applicationId = "id.ac.trisakti.sis.mobile.guardian"
+        }
+        manifestPlaceholders["sisAppLabel"] = if (guardianBuild) {
+            "SIS Mobile Orang Tua"
+        } else {
+            "SIS Universitas Trisakti"
+        }
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

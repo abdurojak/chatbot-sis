@@ -30,6 +30,7 @@ class AuthStorage {
   static const _keyPhoto = 'photo';
   static const _keyActive = 'active';
   static const _keyRole = 'role';
+  static const _keyVerifiedGuardian = 'verified_guardian';
   static const _keyDevAccounts = 'dev_accounts';
 
   static Future<void> saveAuth({
@@ -44,6 +45,7 @@ class AuthStorage {
     String? role,
   }) async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_keyVerifiedGuardian);
     await prefs.setString(_keyToken, token);
     await prefs.setString(_keyIdLogin, idLogin);
     await prefs.setString(_keyUserId, userId);
@@ -93,6 +95,20 @@ class AuthStorage {
       active: prefs.getString(_keyActive),
       role: prefs.getString(_keyRole),
     );
+  }
+
+  static Future<void> saveVerifiedGuardianSession(AuthSession session) async {
+    await clear();
+    await saveSession(session);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyVerifiedGuardian, true);
+  }
+
+  static Future<AuthSession?> loadVerifiedGuardianSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_keyVerifiedGuardian) != true) return null;
+    final session = await loadSession();
+    return session?.isGuardian == true ? session : null;
   }
 
   static Future<String?> getToken() async {
@@ -152,6 +168,7 @@ class AuthStorage {
 
   static Future<void> clear() async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_keyVerifiedGuardian);
     await prefs.remove(_keyToken);
     await prefs.remove(_keyIdLogin);
     await prefs.remove(_keyUserId);
@@ -169,6 +186,7 @@ class AuthStorage {
     required String token,
   }) async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_keyVerifiedGuardian);
     await prefs.setString(_keyToken, token);
     await prefs.setString(_keyIdLogin, idLogin);
     await prefs.setString(_keyUserId, idLogin);

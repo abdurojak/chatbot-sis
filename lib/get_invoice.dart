@@ -12,11 +12,13 @@ import 'package:webview_flutter/webview_flutter.dart';
 class InvoicePage extends StatefulWidget {
   final bool skipInitialLoad;
   final InvoiceDashboardData? initialDashboard;
+  final bool readOnly;
 
   const InvoicePage({
     super.key,
     this.skipInitialLoad = false,
     this.initialDashboard,
+    this.readOnly = false,
   });
 
   @override
@@ -60,7 +62,7 @@ class _InvoicePageState extends State<InvoicePage> {
     camabaInvoices = dashboard.invoices.camabaInvoices;
     paymentHistory = dashboard.paymentHistory;
     openInvoiceData = dashboard.openInvoiceAction;
-    canGenerateInvoice = dashboard.openInvoiceAction != null;
+    canGenerateInvoice = !widget.readOnly && dashboard.openInvoiceAction != null;
 
     selectedDetailIndexes = [
       for (int i = 0; i < detailInvoices.length; i++)
@@ -81,6 +83,7 @@ class _InvoicePageState extends State<InvoicePage> {
       final dashboard = await InvoiceService.fetchDashboard(
         idLogin: session.idLogin,
         token: session.token,
+        readOnly: widget.readOnly,
       );
       if (!mounted) return;
 
@@ -234,11 +237,15 @@ class _InvoicePageState extends State<InvoicePage> {
     // Tentukan apakah kita pakai data akumulasi atau data default
     bool hasSelection = selectedDetailIndexes.isNotEmpty;
 
-    String displayDebit = hasSelection
+    String displayDebit = widget.readOnly
+        ? formatRupiah(singleInvoice!.billAmount)
+        : hasSelection
         ? formatRupiah(totalSelectedDebit)
         : formatRupiah(0);
 
-    String displayBalance = hasSelection
+    String displayBalance = widget.readOnly
+        ? formatRupiah(singleInvoice!.billBalance)
+        : hasSelection
         ? formatRupiah(totalSelectedBalance)
         : formatRupiah(0);
 
@@ -283,7 +290,7 @@ class _InvoicePageState extends State<InvoicePage> {
                     _rowInfo("Debit Amount", displayDebit),
                     _rowInfo("Balance", displayBalance),
                     // TOMBOL HITUNG SINGLE VA
-                    ElevatedButton(
+                    if (!widget.readOnly) ElevatedButton(
                       onPressed: () {
                         final accumulationData = InvoicePreviewData(
                           description: 'Accumulated Single VA',
@@ -335,7 +342,7 @@ class _InvoicePageState extends State<InvoicePage> {
           const SizedBox(height: 15),
 
           // TOMBOL HITUNG ULANG VA
-          ElevatedButton(
+          if (!widget.readOnly) ElevatedButton(
             onPressed: selectedDetailIndexes.isEmpty
                 ? null // Nonaktifkan jika tidak ada yang dicentang
                 : () => _handleRecalculate(),
@@ -955,7 +962,7 @@ class _InvoicePageState extends State<InvoicePage> {
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        if (hasActiveInvoice) ...[
+        if (!widget.readOnly && hasActiveInvoice) ...[
           _buildDokuPaymentCard(),
           const SizedBox(height: 16),
         ],
@@ -1110,8 +1117,9 @@ class _InvoicePageState extends State<InvoicePage> {
     bool isSelected = selectedDetailIndexes.contains(index);
 
     return GestureDetector(
-      onTap: () =>
-          _showDetailModal(item.toPreviewData()), // Klik teks/kartu buka modal
+      onTap: widget.readOnly
+          ? null
+          : () => _showDetailModal(item.toPreviewData()),
       child: Container(
         margin: const EdgeInsets.only(top: 10),
         padding: const EdgeInsets.all(12),
@@ -1123,7 +1131,7 @@ class _InvoicePageState extends State<InvoicePage> {
         ),
         child: Row(
           children: [
-            Checkbox(
+            if (!widget.readOnly) Checkbox(
               value: isSelected,
               activeColor: primaryBlue,
               onChanged: (bool? value) {

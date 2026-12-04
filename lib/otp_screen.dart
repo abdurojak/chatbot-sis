@@ -5,8 +5,15 @@ import 'package:flutter/material.dart';
 
 class OtpVerificationScreen extends StatefulWidget {
   final String idOtp;
+  final Future<void> Function()? onVerified;
+  final WidgetBuilder? destination;
 
-  const OtpVerificationScreen({super.key, required this.idOtp});
+  const OtpVerificationScreen({
+    super.key,
+    required this.idOtp,
+    this.onVerified,
+    this.destination,
+  });
 
   @override
   State<OtpVerificationScreen> createState() => _OtpVerificationScreenState();
@@ -50,6 +57,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   }
 
   Future<void> _verifyOtp() async {
+    if (_isLoading) return;
     if (_otpCode.length != otpLength) {
       _showMessage('Kode OTP belum lengkap');
       return;
@@ -65,9 +73,13 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
 
       if (result.isSuccess) {
         if (!mounted) return;
+        await widget.onVerified?.call();
+        if (!mounted) return;
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) => const ChatDetailPage()),
+          MaterialPageRoute(
+            builder: widget.destination ?? ((_) => const ChatDetailPage()),
+          ),
         );
       } else {
         _showMessage(result.message);
@@ -82,6 +94,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
   }
 
   void _showMessage(String msg) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
@@ -151,7 +164,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                                     MainAxisAlignment.spaceBetween,
                                 children: List.generate(
                                   otpLength,
-                                  (index) => _otpBox(index),
+                                  (index) => Flexible(child: _otpBox(index)),
                                 ),
                               ),
                               const SizedBox(height: 32),

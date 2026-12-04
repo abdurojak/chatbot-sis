@@ -15,8 +15,10 @@ void main() {
     expect(gradle, isNot(contains('signingConfigs.getByName("debug")')));
     expect(
       manifest,
-      contains('android:label="SIS Universitas Trisakti"'),
+      contains(r'android:label="${sisAppLabel}"'),
     );
+    expect(gradle, contains('"SIS Universitas Trisakti"'));
+    expect(gradle, contains('applicationId = "id.ac.trisakti.sis.mobile.guardian"'));
   });
 
   test('iOS uses the permanent SIS identity and iOS 15', () {

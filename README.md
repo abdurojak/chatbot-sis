@@ -1,5 +1,26 @@
 # chatbot
 
+## SIS Mobile Orang Tua
+
+Varian orang tua memakai akun SIS dengan peran `OTW` dan verifikasi OTP.
+Menu mencakup hasil KRS, jadwal kuliah per semester, hasil KHS, transkrip,
+serta tampilan tagihan dan riwayat pembayaran.
+
+```sh
+flutter pub get
+flutter run -t lib/main_guardian.dart
+flutter build apk --debug -t lib/main_guardian.dart
+```
+
+Di Android, target tersebut memakai ID `id.ac.trisakti.sis.mobile.guardian`
+agar dapat dipasang berdampingan dengan SIS Mobile. Untuk rilis Android,
+siapkan konfigurasi signing di `android/key.properties`. Rilis sebagai aplikasi
+iOS terpisah memerlukan bundle ID dan provisioning tersendiri.
+
+Pengujian integrasi memerlukan akun uji `OTW` dengan akses OTP dan data
+mahasiswa yang terhubung. Backend SIS harus membatasi akun wali ke data
+mahasiswa yang terhubung dan menolak operasi perubahan data.
+
 A new Flutter project.
 
 ## Getting Started

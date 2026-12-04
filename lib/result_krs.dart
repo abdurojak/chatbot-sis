@@ -1,11 +1,14 @@
 import 'package:chatbot/component/app_theme.dart';
 import 'package:chatbot/models/krs_models.dart';
+import 'package:chatbot/schedule_krs.dart';
 import 'package:chatbot/services/krs_service.dart';
 import 'package:chatbot/services/session_service.dart';
 import 'package:flutter/material.dart';
 
 class HasilKrsPage extends StatefulWidget {
-  const HasilKrsPage({super.key});
+  const HasilKrsPage({super.key, this.showSchedule = false});
+
+  final bool showSchedule;
 
   @override
   State<HasilKrsPage> createState() => _HasilKrsPageState();
@@ -135,6 +138,22 @@ class _HasilKrsPageState extends State<HasilKrsPage> {
         title: const Text('Hasil KRS'),
         backgroundColor: AppThemePalette.topBar,
         foregroundColor: Colors.white,
+        actions: [
+          if (widget.showSchedule && _selectedSemesterId != null)
+            IconButton(
+              tooltip: 'Jadwal Kuliah',
+              icon: const Icon(Icons.calendar_month_outlined),
+              onPressed: () {
+                final semesterId = _selectedSemesterId!;
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => JadwalKrsScreen(idSemester: semesterId),
+                  ),
+                );
+              },
+            ),
+        ],
       ),
       body: Column(
         children: [

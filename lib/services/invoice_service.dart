@@ -30,20 +30,21 @@ class InvoiceService {
   static Future<InvoiceDashboardData> fetchDashboard({
     required String idLogin,
     required String token,
+    bool readOnly = false,
   }) async {
     final responses = await Future.wait([
       _post('/get-invoice', body: {'IdLogin': idLogin, 'token': token}),
       _post('/get-payment', body: {'IdLogin': idLogin, 'token': token}),
-      _post('/is-any-open-invoice', body: {'IdLogin': idLogin, 'token': token}),
+      if (!readOnly)
+        _post('/is-any-open-invoice', body: {'IdLogin': idLogin, 'token': token}),
     ]);
 
     final invoiceResponse = responses[0];
     final paymentResponse = responses[1];
-    final openInvoiceResponse = responses[2];
 
     final invoices = InvoiceResponseData.fromJson(invoiceResponse);
     final paymentHistory = _parsePaymentHistory(paymentResponse);
-    final openInvoiceAction = _parseOpenInvoice(openInvoiceResponse);
+    final openInvoiceAction = readOnly ? null : _parseOpenInvoice(responses[2]);
 
     return InvoiceDashboardData(
       invoices: invoices,

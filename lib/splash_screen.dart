@@ -10,10 +10,12 @@ class SplashScreen extends StatefulWidget {
     super.key,
     this.autoNavigate = true,
     this.startupSecurityService,
+    this.destination,
   });
 
   final bool autoNavigate;
   final StartupSecurityService? startupSecurityService;
+  final WidgetBuilder? destination;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -51,12 +53,16 @@ class _SplashScreenState extends State<SplashScreen> {
       case StartupSecurityResult.openHome:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
+          MaterialPageRoute(
+            builder: widget.destination ?? ((_) => const HomeScreen()),
+          ),
         );
       case StartupSecurityResult.requireLogin:
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) => const LoginScreen()),
+          MaterialPageRoute(
+            builder: widget.destination ?? ((_) => const LoginScreen()),
+          ),
         );
       case StartupSecurityResult.locked:
         setState(() {
