@@ -3,7 +3,9 @@ class AuthSession {
   final String idLogin;
   final String userId;
   final String nim;
+  final String studentId;
   final String studentName;
+  final String guardianName;
   final String? color;
   final String? photoBase64;
   final String? active;
@@ -14,7 +16,9 @@ class AuthSession {
     required this.idLogin,
     required this.userId,
     required this.nim,
+    this.studentId = '',
     this.studentName = '',
+    this.guardianName = '',
     this.color,
     this.photoBase64,
     this.active,
@@ -27,7 +31,9 @@ class AuthSession {
       idLogin: _readString(json['IdLogin']),
       userId: _readString(json['userid']),
       nim: _readString(json['nim']),
+      studentId: _readString(json['stdid']).trim(),
       studentName: _readString(json['stdname']),
+      guardianName: _readString(json['parentname']).trim(),
       color: _readNullableString(json['color']),
       photoBase64: _readNullableString(json['photo']),
       active: _readNullableString(json['Active']),
@@ -46,7 +52,9 @@ class AuthSession {
       idLogin: idLogin,
       userId: userId,
       nim: nim,
+      studentId: studentId,
       studentName: studentName,
+      guardianName: guardianName,
       color: color,
       photoBase64: photoBase64,
       active: active,

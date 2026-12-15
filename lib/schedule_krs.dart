@@ -11,8 +11,17 @@ Widget buildScheduleCourseCodeBadgeForTest(KrsEnrollment course) {
 
 class JadwalKrsScreen extends StatefulWidget {
   final String idSemester;
+  final List<KrsEnrollment>? initialCourses;
+  final List<SemesterInfo> initialSemesters;
+  final int? initialMaxSks;
 
-  const JadwalKrsScreen({super.key, required this.idSemester});
+  const JadwalKrsScreen({
+    super.key,
+    required this.idSemester,
+    this.initialCourses,
+    this.initialSemesters = const [],
+    this.initialMaxSks,
+  });
 
   @override
   State<JadwalKrsScreen> createState() => _JadwalKrsScreenState();
@@ -33,7 +42,7 @@ class _JadwalKrsScreenState extends State<JadwalKrsScreen> {
 
   List<KrsEnrollment> kelas = const [];
   List<SemesterInfo> semesters = const [];
-  int maxSks = 0;
+  int? maxSks;
 
   final List<String> days = const [
     'Monday',
@@ -63,7 +72,15 @@ class _JadwalKrsScreenState extends State<JadwalKrsScreen> {
   @override
   void initState() {
     super.initState();
-    _loadData();
+    final courses = widget.initialCourses;
+    if (courses == null) {
+      _loadData();
+    } else {
+      kelas = courses;
+      semesters = widget.initialSemesters;
+      maxSks = widget.initialMaxSks;
+      _loading = false;
+    }
   }
 
   Future<(String?, String?)> _getAuth() async {
@@ -118,27 +135,47 @@ class _JadwalKrsScreenState extends State<JadwalKrsScreen> {
   }
 
   KrsEnrollment? getCourseForSlot(String day, String time) {
+    final slotStart = _minutesOfDay(time);
+    if (slotStart == null) return null;
+
     for (final mk in kelas) {
       for (final jadwal in mk.schedules) {
-        if (jadwal.day != day) {
+        final scheduleDay = jadwal.day.trim().toLowerCase();
+        if (scheduleDay != day.toLowerCase() &&
+            scheduleDay != _localizedDay(day).toLowerCase()) {
           continue;
         }
 
-        final slotHour = int.tryParse(time.substring(0, 2));
-        final startHour = int.tryParse(jadwal.startTime.substring(0, 2));
-        final endHour = int.tryParse(jadwal.endTime.substring(0, 2));
+        final start = _minutesOfDay(jadwal.startTime);
+        final end = _minutesOfDay(jadwal.endTime);
 
-        if (slotHour == null || startHour == null || endHour == null) {
-          continue;
-        }
-
-        if (slotHour >= startHour && slotHour < endHour) {
+        if (start != null &&
+            end != null &&
+            start < end &&
+            start < slotStart + 60 &&
+            end > slotStart) {
           return mk;
         }
       }
     }
 
     return null;
+  }
+
+  int? _minutesOfDay(String value) {
+    final parts = value.trim().split(':');
+    if (parts.length < 2) return null;
+    final hour = int.tryParse(parts[0]);
+    final minute = int.tryParse(parts[1]);
+    if (hour == null ||
+        minute == null ||
+        hour < 0 ||
+        hour > 23 ||
+        minute < 0 ||
+        minute > 59) {
+      return null;
+    }
+    return hour * 60 + minute;
   }
 
   @override
@@ -195,7 +232,9 @@ class _JadwalKrsScreenState extends State<JadwalKrsScreen> {
             child: Column(
               children: [
                 _infoRow(
-                  'Semester to Register',
+                  widget.initialCourses == null
+                      ? 'Semester to Register'
+                      : 'Semester',
                   selectedSemester.isNotEmpty
                       ? selectedSemester.first.semesterMainName
                       : semesters.isNotEmpty
@@ -203,7 +242,10 @@ class _JadwalKrsScreenState extends State<JadwalKrsScreen> {
                       : '-',
                 ),
                 _infoRow('Semester Level', semesterLevel.toString()),
-                _infoRow('Total Credit', '$totalSks/$maxSks'),
+                _infoRow(
+                  'Total Credit',
+                  maxSks == null ? '$totalSks' : '$totalSks/$maxSks',
+                ),
               ],
             ),
           ),
@@ -222,57 +264,68 @@ class _JadwalKrsScreenState extends State<JadwalKrsScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: AppThemePalette.divider),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: SizedBox(
-                    width: _scheduleTableWidth,
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            _headerCell('Time', width: _timeColumnWidth),
-                            ...days.map(
-                              (day) => _headerCell(
-                                day.substring(0, 3),
-                                width: _dayColumnWidth,
+          if (widget.initialCourses != null &&
+              kelas.every((course) => course.schedules.isEmpty))
+            const Expanded(
+              child: Center(
+                child: Text('Belum ada jadwal kuliah untuk semester ini.'),
+              ),
+            )
+          else
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: AppThemePalette.divider),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: SizedBox(
+                      width: _scheduleTableWidth,
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              _headerCell('Time', width: _timeColumnWidth),
+                              ...days.map(
+                                (day) => _headerCell(
+                                  day.substring(0, 3),
+                                  width: _dayColumnWidth,
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                        Expanded(
-                          child: ListView.builder(
-                            itemCount: timeSlots.length,
-                            itemBuilder: (context, index) {
-                              final time = timeSlots[index];
-
-                              return Row(
-                                children: [
-                                  _timeCell(time),
-                                  ...days.map((day) {
-                                    final course = getCourseForSlot(day, time);
-                                    return _courseCell(course);
-                                  }),
-                                ],
-                              );
-                            },
+                            ],
                           ),
-                        ),
-                      ],
+                          Expanded(
+                            child: ListView.builder(
+                              itemCount: timeSlots.length,
+                              itemBuilder: (context, index) {
+                                final time = timeSlots[index];
+
+                                return Row(
+                                  children: [
+                                    _timeCell(time),
+                                    ...days.map((day) {
+                                      final course = getCourseForSlot(
+                                        day,
+                                        time,
+                                      );
+                                      return _courseCell(course);
+                                    }),
+                                  ],
+                                );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -445,7 +498,9 @@ class _ScheduleCourseCodeBadge extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  course.courseName.isNotEmpty ? course.courseName : course.code,
+                  course.courseName.isNotEmpty
+                      ? course.courseName
+                      : course.code,
                   style: TextStyle(
                     color: AppThemePalette.textPrimary,
                     fontSize: 18,
@@ -463,7 +518,9 @@ class _ScheduleCourseCodeBadge extends StatelessWidget {
                         '${_localizedDay(schedule.day)}, ${schedule.startTimeShort} - ${schedule.endTimeShort}',
                   ),
                 ),
-                if (course.schedules.any((schedule) => schedule.room.isNotEmpty))
+                if (course.schedules.any(
+                  (schedule) => schedule.room.isNotEmpty,
+                ))
                   ...course.schedules
                       .where((schedule) => schedule.room.isNotEmpty)
                       .map(

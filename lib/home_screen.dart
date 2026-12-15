@@ -46,7 +46,9 @@ String _firstName(String name) {
 }
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.guardianHome});
+
+  final WidgetBuilder? guardianHome;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -57,6 +59,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int selectedIndex = 1;
   int _notificationCount = 0;
   int _notificationRefreshTick = 0;
+  int _profileRefreshTick = 0;
 
   Color get _navigationBarColor => AppThemePalette.topBar;
 
@@ -67,33 +70,48 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<bool> _hasLoginSession() async {
-    final session = await SessionService.loadSession();
+    final session = await _loadSession();
     return session?.token != null && session?.idLogin != null;
   }
+
+  Future<AuthSession?> _loadSession() => widget.guardianHome == null
+      ? SessionService.loadSession()
+      : AuthStorage.loadVerifiedGuardianSession();
 
   Future<void> _requireLoginOrOpenNotifications() async {
     if (!await _hasLoginSession()) {
       if (!mounted) return;
-      await Navigator.push(
+      final guardianHome = widget.guardianHome;
+      final verified = await Navigator.push<bool>(
         context,
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        MaterialPageRoute(
+          builder: (_) => LoginScreen(guardianHome: guardianHome),
+        ),
       );
-      if (mounted) {
+      if (!mounted) return;
+      if (guardianHome == null || verified != true) {
         await _loadNotificationCount();
+        return;
       }
-      return;
     }
 
     if (!mounted) return;
     setState(() {
       selectedIndex = 0;
       _notificationRefreshTick++;
+      _profileRefreshTick++;
     });
     await _loadNotificationCount();
   }
 
+  void _refreshGuardianHome() {
+    if (!mounted) return;
+    setState(() => _profileRefreshTick++);
+    _loadNotificationCount();
+  }
+
   Future<void> _loadNotificationCount() async {
-    final session = await SessionService.loadSession();
+    final session = await _loadSession();
     final idLogin = session?.idLogin;
     final token = session?.token;
 
@@ -137,13 +155,21 @@ class _HomeScreenState extends State<HomeScreen> {
                         NotificationPage(
                           refreshTick: _notificationRefreshTick,
                           onChanged: _loadNotificationCount,
+                          guardian: widget.guardianHome != null,
                         ),
                         ChatPage(
                           themeTick: AppThemeController.instance,
                           notificationCount: _notificationCount,
                           onOpenNotifications: _requireLoginOrOpenNotifications,
+                          guardianHome: widget.guardianHome,
+                          onReturn: widget.guardianHome == null
+                              ? null
+                              : _refreshGuardianHome,
                         ),
-                        const ProfilePage(),
+                        ProfilePage(
+                          guardianHome: widget.guardianHome,
+                          refreshTick: _profileRefreshTick,
+                        ),
                       ],
                     ),
                   ),
@@ -161,19 +187,15 @@ class _HomeScreenState extends State<HomeScreen> {
   // ================= HEADER =================
   Widget _header() {
     return FutureBuilder(
-      future: AuthStorage.loadSession(),
+      future: _loadSession(),
       builder: (context, snapshot) {
         final session = snapshot.data;
 
-        String name = 'Mahasiswa';
-
-        if (session != null) {
-          final displayName = session.studentName.trim().isNotEmpty
-              ? session.studentName
-              : 'Mahasiswa';
-
-          name = _firstName(displayName);
-        }
+        final name = widget.guardianHome == null
+            ? _firstName(session?.studentName ?? '')
+            : session?.guardianName.trim().isNotEmpty == true
+            ? session!.guardianName.trim()
+            : 'Bapak/Ibu';
 
         final greeting = _timeGreeting(DateTime.now());
 

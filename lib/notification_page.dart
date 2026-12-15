@@ -3,8 +3,14 @@ part of 'home_screen.dart';
 class NotificationPage extends StatefulWidget {
   final int refreshTick;
   final Future<void> Function()? onChanged;
+  final bool guardian;
 
-  const NotificationPage({super.key, this.refreshTick = 0, this.onChanged});
+  const NotificationPage({
+    super.key,
+    this.refreshTick = 0,
+    this.onChanged,
+    this.guardian = false,
+  });
 
   @override
   State<NotificationPage> createState() => _NotificationPageState();
@@ -36,7 +42,9 @@ class _NotificationPageState extends State<NotificationPage> {
     });
 
     try {
-      final session = await SessionService.loadSession();
+      final session = widget.guardian
+          ? await AuthStorage.loadVerifiedGuardianSession()
+          : await SessionService.loadSession();
       final idLogin = session?.idLogin;
       final token = session?.token;
       if (idLogin == null || token == null) {

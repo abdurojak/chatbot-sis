@@ -15,7 +15,14 @@ class MbkmLogPage extends StatefulWidget {
   final String idMa;
   final String title;
 
-  const MbkmLogPage({super.key, required this.idMa, required this.title});
+  final bool readOnly;
+
+  const MbkmLogPage({
+    super.key,
+    required this.idMa,
+    required this.title,
+    this.readOnly = false,
+  });
 
   @override
   State<MbkmLogPage> createState() => _MbkmLogPageState();
@@ -764,13 +771,15 @@ class _MbkmLogPageState extends State<MbkmLogPage> {
         backgroundColor: AppThemePalette.topBar,
         foregroundColor: Colors.white,
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showLogForm(),
-        backgroundColor: primaryBlue,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
-        label: const Text('Tambah Log'),
-      ),
+      floatingActionButton: widget.readOnly
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _showLogForm(),
+              backgroundColor: primaryBlue,
+              foregroundColor: Colors.white,
+              icon: const Icon(Icons.add),
+              label: const Text('Tambah Log'),
+            ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
@@ -881,17 +890,18 @@ class _MbkmLogPageState extends State<MbkmLogPage> {
                     const SizedBox(width: 12),
                     Column(
                       children: [
-                        OutlinedButton(
-                          onPressed: () => _showLogForm(entry: item),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
-                            side: const BorderSide(color: Colors.white24),
-                            backgroundColor: Colors.white.withAlpha(18),
-                            minimumSize: const Size(42, 38),
-                            padding: EdgeInsets.zero,
+                        if (!widget.readOnly)
+                          OutlinedButton(
+                            onPressed: () => _showLogForm(entry: item),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              side: const BorderSide(color: Colors.white24),
+                              backgroundColor: Colors.white.withAlpha(18),
+                              minimumSize: const Size(42, 38),
+                              padding: EdgeInsets.zero,
+                            ),
+                            child: const Icon(Icons.edit, size: 18),
                           ),
-                          child: const Icon(Icons.edit, size: 18),
-                        ),
                         const SizedBox(height: 10),
                         Container(
                           width: 38,
@@ -954,15 +964,16 @@ class _MbkmLogPageState extends State<MbkmLogPage> {
                         icon: const Icon(Icons.visibility_outlined, size: 18),
                         label: const Text('Preview Bukti'),
                       ),
-                      FilledButton.icon(
-                        onPressed: () => _showUploadEvidenceModal(item),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: primaryBlue,
-                          foregroundColor: Colors.white,
+                      if (!widget.readOnly)
+                        FilledButton.icon(
+                          onPressed: () => _showUploadEvidenceModal(item),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: primaryBlue,
+                            foregroundColor: Colors.white,
+                          ),
+                          icon: const Icon(Icons.upload_file_rounded, size: 18),
+                          label: const Text('Upload Bukti'),
                         ),
-                        icon: const Icon(Icons.upload_file_rounded, size: 18),
-                        label: const Text('Upload Bukti'),
-                      ),
                     ],
                   ),
                 ],

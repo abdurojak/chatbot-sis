@@ -12,10 +12,12 @@ class MbkmOutboundPage extends StatefulWidget {
     super.key,
     this.initialData,
     this.skipInitialLoad = false,
+    this.readOnly = false,
   });
 
   final MbkmResponseData? initialData;
   final bool skipInitialLoad;
+  final bool readOnly;
 
   @override
   State<MbkmOutboundPage> createState() => _MbkmOutboundPageState();
@@ -310,7 +312,7 @@ class _MbkmOutboundPageState extends State<MbkmOutboundPage> {
                     _buildStudentSummary(biodata, applications),
                   ],
                   const SizedBox(height: 12),
-                  _buildApplyButton(),
+                  if (!widget.readOnly) _buildApplyButton(),
                   const SizedBox(height: 14),
                   Row(
                     children: [
@@ -583,7 +585,9 @@ class _MbkmOutboundPageState extends State<MbkmOutboundPage> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Mulai pengajuan baru saat kamu sudah memiliki program outbound.',
+            widget.readOnly
+                ? 'Pengajuan MBKM mahasiswa akan tampil di sini jika tersedia.'
+                : 'Mulai pengajuan baru saat kamu sudah memiliki program outbound.',
             textAlign: TextAlign.center,
             style: TextStyle(
               color: AppThemePalette.textSecondary,
@@ -816,11 +820,12 @@ class _MbkmOutboundPageState extends State<MbkmOutboundPage> {
                         spacing: 10,
                         runSpacing: 10,
                         children: [
-                          OutlinedButton.icon(
-                            onPressed: () => _showAddCompetencyModal(item),
-                            icon: const Icon(Icons.add, size: 16),
-                            label: const Text('Tambah Kompetensi'),
-                          ),
+                          if (!widget.readOnly)
+                            OutlinedButton.icon(
+                              onPressed: () => _showAddCompetencyModal(item),
+                              icon: const Icon(Icons.add, size: 16),
+                              label: const Text('Tambah Kompetensi'),
+                            ),
                           OutlinedButton.icon(
                             onPressed: () => _openLog(item),
                             icon: const Icon(Icons.history, size: 16),
@@ -1091,8 +1096,11 @@ class _MbkmOutboundPageState extends State<MbkmOutboundPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) =>
-            MbkmLogPage(idMa: item.idApplication, title: item.title),
+        builder: (_) => MbkmLogPage(
+          idMa: item.idApplication,
+          title: item.title,
+          readOnly: widget.readOnly,
+        ),
       ),
     );
   }

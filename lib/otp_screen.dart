@@ -6,13 +6,11 @@ import 'package:flutter/material.dart';
 class OtpVerificationScreen extends StatefulWidget {
   final String idOtp;
   final Future<void> Function()? onVerified;
-  final WidgetBuilder? destination;
 
   const OtpVerificationScreen({
     super.key,
     required this.idOtp,
     this.onVerified,
-    this.destination,
   });
 
   @override
@@ -75,11 +73,13 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
         if (!mounted) return;
         await widget.onVerified?.call();
         if (!mounted) return;
+        if (widget.onVerified != null) {
+          Navigator.pop(context, true);
+          return;
+        }
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: widget.destination ?? ((_) => const ChatDetailPage()),
-          ),
+          MaterialPageRoute(builder: (_) => const ChatDetailPage()),
         );
       } else {
         _showMessage(result.message);
@@ -153,7 +153,9 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                               ),
                               const SizedBox(height: 8),
                               Text(
-                                'Masukkan kode OTP yang dikirim ke whatsapp kamu',
+                                widget.onVerified == null
+                                    ? 'Masukkan kode OTP yang dikirim ke whatsapp kamu'
+                                    : 'Masukkan kode OTP yang dikirim ke WhatsApp orang tua atau wali.',
                                 style: TextStyle(
                                   color: AppThemePalette.textPrimary,
                                 ),

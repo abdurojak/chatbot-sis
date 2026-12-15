@@ -6,6 +6,38 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('schedule uses loaded KRS and displays a class within an hour', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: JadwalKrsScreen(
+          idSemester: '773',
+          initialCourses: [
+            KrsEnrollment(
+              idRegister: '1',
+              code: 'IF101',
+              courseName: 'Algoritma',
+              className: 'A',
+              credits: '3',
+              approvalStatus: '1',
+              schedules: [
+                KrsScheduleEntry(
+                  day: 'senin',
+                  startTime: '8:10:00',
+                  endTime: '8:45:00',
+                  room: 'R101',
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Algoritma'), findsOneWidget);
+  });
+
   testWidgets('JadwalKrsScreen summary panel uses dark theme colors', (
     tester,
   ) async {
@@ -117,7 +149,10 @@ void main() {
 
     final badge = tester.widget<Container>(
       find
-          .ancestor(of: find.text('Algoritma'), matching: find.byType(Container))
+          .ancestor(
+            of: find.text('Algoritma'),
+            matching: find.byType(Container),
+          )
           .first,
     );
 

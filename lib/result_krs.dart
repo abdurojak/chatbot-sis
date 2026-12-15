@@ -21,6 +21,7 @@ class _HasilKrsPageState extends State<HasilKrsPage> {
   String? _error;
   List<KrsEnrollment> kelasList = const [];
   List<SemesterInfo> _semesters = const [];
+  int? _maxSks;
 
   String? _selectedSemesterId;
 
@@ -42,8 +43,16 @@ class _HasilKrsPageState extends State<HasilKrsPage> {
     });
 
     try {
-      await _fetchDefaultSemester();
-      await _fetchSemesters();
+      try {
+        await _fetchDefaultSemester();
+      } catch (_) {
+        // A valid semester from the list can still be used.
+      }
+      try {
+        await _fetchSemesters();
+      } catch (_) {
+        if (_selectedSemesterId == null) rethrow;
+      }
       await fetchKrs();
     } catch (e) {
       if (!mounted) return;
@@ -66,7 +75,10 @@ class _HasilKrsPageState extends State<HasilKrsPage> {
       token: token,
     );
 
-    _selectedSemesterId = requirement.idSemester;
+    _selectedSemesterId = requirement.idSemester.isEmpty
+        ? null
+        : requirement.idSemester;
+    _maxSks = requirement.maxSks;
   }
 
   Future<void> _fetchSemesters() async {
@@ -92,34 +104,41 @@ class _HasilKrsPageState extends State<HasilKrsPage> {
           ? matched.first.idSemesterMaster
           : semesters.isNotEmpty
           ? semesters.first.idSemesterMaster
-          : null;
+          : _selectedSemesterId;
     });
   }
 
   Future<void> fetchKrs() async {
+    final semesterId = _selectedSemesterId;
     final (token, idLogin) = await _getAuth();
-    if (token == null || idLogin == null || _selectedSemesterId == null) {
+    if (!mounted ||
+        token == null ||
+        idLogin == null ||
+        semesterId == null ||
+        semesterId != _selectedSemesterId) {
       return;
     }
 
-    if (mounted) {
-      setState(() => isLoading = true);
-    }
+    setState(() {
+      isLoading = true;
+      _error = null;
+      kelasList = const [];
+    });
 
     try {
       final items = await KrsService.getKrs(
         idLogin: idLogin,
         token: token,
-        idSemester: _selectedSemesterId!,
+        idSemester: semesterId,
       );
 
-      if (!mounted) return;
+      if (!mounted || _selectedSemesterId != semesterId) return;
       setState(() => kelasList = items);
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || _selectedSemesterId != semesterId) return;
       setState(() => _error = e.toString());
     } finally {
-      if (mounted) {
+      if (mounted && _selectedSemesterId == semesterId) {
         setState(() => isLoading = false);
       }
     }
@@ -138,29 +157,20 @@ class _HasilKrsPageState extends State<HasilKrsPage> {
         title: const Text('Hasil KRS'),
         backgroundColor: AppThemePalette.topBar,
         foregroundColor: Colors.white,
-        actions: [
-          if (widget.showSchedule && _selectedSemesterId != null)
-            IconButton(
-              tooltip: 'Jadwal Kuliah',
-              icon: const Icon(Icons.calendar_month_outlined),
-              onPressed: () {
-                final semesterId = _selectedSemesterId!;
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => JadwalKrsScreen(idSemester: semesterId),
-                  ),
-                );
-              },
-            ),
-        ],
       ),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
             child: DropdownButtonFormField<String>(
-              initialValue: _selectedSemesterId,
+              key: ValueKey(_selectedSemesterId),
+              initialValue:
+                  _semesters.any(
+                    (semester) =>
+                        semester.idSemesterMaster == _selectedSemesterId,
+                  )
+                  ? _selectedSemesterId
+                  : null,
               dropdownColor: AppThemePalette.surface,
               style: TextStyle(color: AppThemePalette.textPrimary),
               decoration: InputDecoration(
@@ -184,9 +194,37 @@ class _HasilKrsPageState extends State<HasilKrsPage> {
                   ),
                 );
               }).toList(),
-              onChanged: _onSemesterChanged,
+              onChanged: _semesters.isEmpty || isLoading
+                  ? null
+                  : _onSemesterChanged,
             ),
           ),
+          if (widget.showSchedule)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed:
+                      isLoading || _error != null || _selectedSemesterId == null
+                      ? null
+                      : () {
+                          final schedule = JadwalKrsScreen(
+                            idSemester: _selectedSemesterId!,
+                            initialCourses: kelasList,
+                            initialSemesters: _semesters,
+                            initialMaxSks: _maxSks,
+                          );
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => schedule),
+                          );
+                        },
+                  icon: const Icon(Icons.calendar_month_outlined),
+                  label: const Text('Lihat Jadwal Kuliah'),
+                ),
+              ),
+            ),
           Expanded(
             child: isLoading
                 ? const Center(child: CircularProgressIndicator())

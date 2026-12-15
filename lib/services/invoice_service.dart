@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:chatbot/models/invoice_models.dart';
@@ -16,11 +17,15 @@ class InvoiceDashboardData {
   final InvoiceResponseData invoices;
   final List<PaymentHistoryEntry> paymentHistory;
   final OpenInvoiceAction? openInvoiceAction;
+  final bool invoicesFailed;
+  final bool paymentHistoryFailed;
 
   const InvoiceDashboardData({
     required this.invoices,
     required this.paymentHistory,
     required this.openInvoiceAction,
+    this.invoicesFailed = false,
+    this.paymentHistoryFailed = false,
   });
 }
 
@@ -31,26 +36,65 @@ class InvoiceService {
     required String idLogin,
     required String token,
     bool readOnly = false,
+    http.Client? client,
   }) async {
-    final responses = await Future.wait([
-      _post('/get-invoice', body: {'IdLogin': idLogin, 'token': token}),
-      _post('/get-payment', body: {'IdLogin': idLogin, 'token': token}),
-      if (!readOnly)
-        _post('/is-any-open-invoice', body: {'IdLogin': idLogin, 'token': token}),
-    ]);
-
-    final invoiceResponse = responses[0];
-    final paymentResponse = responses[1];
-
-    final invoices = InvoiceResponseData.fromJson(invoiceResponse);
-    final paymentHistory = _parsePaymentHistory(paymentResponse);
-    final openInvoiceAction = readOnly ? null : _parseOpenInvoice(responses[2]);
+    final credentials = {'IdLogin': idLogin, 'token': token};
+    final (invoices, paymentHistory, openInvoiceAction) = await (
+      _fetchDashboardPart(
+        '/get-invoice',
+        credentials,
+        InvoiceResponseData.fromJson,
+        client,
+      ),
+      _fetchDashboardPart(
+        '/get-payment',
+        credentials,
+        _parsePaymentHistory,
+        client,
+      ),
+      readOnly
+          ? Future<OpenInvoiceAction?>.value()
+          : _fetchDashboardPart(
+              '/is-any-open-invoice',
+              credentials,
+              _parseOpenInvoice,
+              client,
+            ),
+    ).wait;
 
     return InvoiceDashboardData(
-      invoices: invoices,
-      paymentHistory: paymentHistory,
+      invoices:
+          invoices ??
+          const InvoiceResponseData(
+            singleInvoice: null,
+            detailInvoices: [],
+            camabaInvoices: [],
+          ),
+      paymentHistory: paymentHistory ?? const [],
       openInvoiceAction: openInvoiceAction,
+      invoicesFailed: invoices == null,
+      paymentHistoryFailed: paymentHistory == null,
     );
+  }
+
+  static Future<T?> _fetchDashboardPart<T>(
+    String path,
+    Map<String, dynamic> body,
+    T Function(Map<String, dynamic>) parse,
+    http.Client? client,
+  ) async {
+    try {
+      final json = await _post(
+        path,
+        body: body,
+        client: client,
+        dashboard: true,
+      );
+      final status = int.tryParse(json['status'].toString());
+      return status != null && status >= 400 ? null : parse(json);
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<bool> recalculateInvoice({
@@ -126,12 +170,22 @@ class InvoiceService {
   static Future<Map<String, dynamic>> _post(
     String path, {
     required Map<String, dynamic> body,
+    http.Client? client,
+    bool dashboard = false,
   }) async {
-    final response = await http.post(
-      Uri.parse('$_baseUrl$path'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(body),
-    );
+    final uri = Uri.parse('$_baseUrl$path');
+    final headers = {'Content-Type': 'application/json'};
+    final encoded = jsonEncode(body);
+    final request = client == null
+        ? http.post(uri, headers: headers, body: encoded)
+        : client.post(uri, headers: headers, body: encoded);
+    final response = await (dashboard
+        ? request.timeout(const Duration(seconds: 20))
+        : request);
+    if (dashboard &&
+        (response.statusCode < 200 || response.statusCode >= 300)) {
+      throw const FormatException('Respons data keuangan gagal.');
+    }
 
     final parsedBody = _extractJsonObject(response.body);
     return json.decode(parsedBody) as Map<String, dynamic>;

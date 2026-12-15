@@ -4,12 +4,53 @@ import 'package:chatbot/models/invoice_models.dart';
 import 'package:chatbot/services/invoice_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await AppThemeController.instance.updateDarkMode(true);
+  });
+
+  testWidgets('payment history remains visible if active invoices fail', (
+    tester,
+  ) async {
+    final dashboard = await tester.runAsync(
+      () => InvoiceService.fetchDashboard(
+        idLogin: 'guardian',
+        token: 'test-token',
+        readOnly: true,
+        client: MockClient((request) async {
+          if (request.url.path == '/api/get-invoice') {
+            return http.Response('<html>Server error</html>', 200);
+          }
+          expect(request.url.path, '/api/get-payment');
+          return http.Response(
+            '{"status":200,"body":{"data":[{"Description":"Pembayaran semester"}]}}',
+            200,
+          );
+        }),
+      ),
+    );
+    expect(dashboard?.invoicesFailed, isTrue);
+    expect(dashboard?.paymentHistoryFailed, isFalse);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: InvoicePage(
+          readOnly: true,
+          skipInitialLoad: true,
+          initialDashboard: dashboard,
+        ),
+      ),
+    );
+    expect(find.text('Tagihan aktif gagal dimuat.'), findsOneWidget);
+
+    await tester.tap(find.text('Riwayat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Pembayaran semester'), findsOneWidget);
   });
 
   testWidgets('invoice active cards use dark themed surfaces', (tester) async {

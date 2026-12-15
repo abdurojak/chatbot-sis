@@ -51,7 +51,9 @@ Widget buildSkpiEvidenceSourceSheetForTest({
 }
 
 class HasilSkpiPage extends StatefulWidget {
-  const HasilSkpiPage({super.key});
+  const HasilSkpiPage({super.key, this.readOnly = false});
+
+  final bool readOnly;
 
   @override
   State<HasilSkpiPage> createState() => _HasilSkpiPageState();
@@ -786,11 +788,13 @@ class _HasilSkpiPageState extends State<HasilSkpiPage> {
                 accentColor: sectionAccent,
                 items: _organizations,
                 itemBuilder: _buildOrganizationItem,
-                action: FilledButton.icon(
-                  onPressed: _openAddOrganizationForm,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Tambah'),
-                ),
+                action: widget.readOnly
+                    ? null
+                    : FilledButton.icon(
+                        onPressed: _openAddOrganizationForm,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Tambah'),
+                      ),
               ),
               const SizedBox(height: 14),
               _buildSectionCard<SkpiLanguage>(
@@ -802,11 +806,13 @@ class _HasilSkpiPageState extends State<HasilSkpiPage> {
                 accentColor: sectionAccent,
                 items: _languages,
                 itemBuilder: _buildLanguageItem,
-                action: FilledButton.icon(
-                  onPressed: _openAddLanguageForm,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Tambah'),
-                ),
+                action: widget.readOnly
+                    ? null
+                    : FilledButton.icon(
+                        onPressed: _openAddLanguageForm,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Tambah'),
+                      ),
               ),
               const SizedBox(height: 14),
               _buildSectionCard<SkpiSoftskill>(
@@ -818,11 +824,13 @@ class _HasilSkpiPageState extends State<HasilSkpiPage> {
                 accentColor: sectionAccent,
                 items: _softskills,
                 itemBuilder: _buildSoftskillItem,
-                action: FilledButton.icon(
-                  onPressed: _openAddSoftskillForm,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Tambah'),
-                ),
+                action: widget.readOnly
+                    ? null
+                    : FilledButton.icon(
+                        onPressed: _openAddSoftskillForm,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Tambah'),
+                      ),
               ),
               const SizedBox(height: 14),
               _buildSectionCard<SkpiInternship>(
@@ -834,11 +842,13 @@ class _HasilSkpiPageState extends State<HasilSkpiPage> {
                 accentColor: sectionAccent,
                 items: _internships,
                 itemBuilder: _buildInternshipItem,
-                action: FilledButton.icon(
-                  onPressed: _openAddInternshipForm,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Tambah'),
-                ),
+                action: widget.readOnly
+                    ? null
+                    : FilledButton.icon(
+                        onPressed: _openAddInternshipForm,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Tambah'),
+                      ),
               ),
               const SizedBox(height: 14),
               _buildSectionCard<SkpiHonor>(
@@ -850,11 +860,13 @@ class _HasilSkpiPageState extends State<HasilSkpiPage> {
                 accentColor: sectionAccent,
                 items: _honors,
                 itemBuilder: _buildHonorItem,
-                action: FilledButton.icon(
-                  onPressed: _openAddHonorForm,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Tambah'),
-                ),
+                action: widget.readOnly
+                    ? null
+                    : FilledButton.icon(
+                        onPressed: _openAddHonorForm,
+                        icon: const Icon(Icons.add, size: 18),
+                        label: const Text('Tambah'),
+                      ),
               ),
             ],
           ],
@@ -1125,15 +1137,17 @@ class _HasilSkpiPageState extends State<HasilSkpiPage> {
             title: item.displayTitle,
             documentName: 'Organisasi',
           ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _buildEditOrganizationButton(item),
-              _buildDeleteOrganizationButton(item),
-            ],
-          ),
+          if (!widget.readOnly) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _buildEditOrganizationButton(item),
+                _buildDeleteOrganizationButton(item),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -1247,15 +1261,17 @@ class _HasilSkpiPageState extends State<HasilSkpiPage> {
             title: item.languageName,
             documentName: 'Language',
           ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _buildEditLanguageButton(item),
-              _buildDeleteLanguageButton(item),
-            ],
-          ),
+          if (!widget.readOnly) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _buildEditLanguageButton(item),
+                _buildDeleteLanguageButton(item),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -1372,15 +1388,17 @@ class _HasilSkpiPageState extends State<HasilSkpiPage> {
             title: item.displayTitle,
             documentName: 'Softskill',
           ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _buildEditSoftskillButton(item),
-              _buildDeleteSoftskillButton(item),
-            ],
-          ),
+          if (!widget.readOnly) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _buildEditSoftskillButton(item),
+                _buildDeleteSoftskillButton(item),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -1485,15 +1503,17 @@ class _HasilSkpiPageState extends State<HasilSkpiPage> {
             title: item.displayTitle,
             documentName: 'Internship',
           ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _buildEditInternshipButton(item),
-              _buildDeleteInternshipButton(item),
-            ],
-          ),
+          if (!widget.readOnly) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _buildEditInternshipButton(item),
+                _buildDeleteInternshipButton(item),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -1593,15 +1613,17 @@ class _HasilSkpiPageState extends State<HasilSkpiPage> {
             title: item.displayTitle,
             documentName: 'Honors',
           ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              _buildEditHonorButton(item),
-              _buildDeleteHonorButton(item),
-            ],
-          ),
+          if (!widget.readOnly) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _buildEditHonorButton(item),
+                _buildDeleteHonorButton(item),
+              ],
+            ),
+          ],
         ],
       ),
     );
@@ -1671,31 +1693,35 @@ class _HasilSkpiPageState extends State<HasilSkpiPage> {
                 ),
               ),
             ),
-          OutlinedButton.icon(
-            onPressed: isUploading
-                ? null
-                : () => _uploadEvidence(
-                    itemId: itemId,
-                    documentName: documentName,
-                    title: title,
-                  ),
-            icon: isUploading
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.upload_file_rounded, size: 18),
-            label: Text(isUploading ? 'Mengunggah...' : 'Upload Evidence'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: _skpiExpandedItemAccent(),
-              side: BorderSide(color: _skpiExpandedItemAccent()),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+          if (!widget.readOnly)
+            OutlinedButton.icon(
+              onPressed: isUploading
+                  ? null
+                  : () => _uploadEvidence(
+                      itemId: itemId,
+                      documentName: documentName,
+                      title: title,
+                    ),
+              icon: isUploading
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.upload_file_rounded, size: 18),
+              label: Text(isUploading ? 'Mengunggah...' : 'Upload Evidence'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: _skpiExpandedItemAccent(),
+                side: BorderSide(color: _skpiExpandedItemAccent()),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             ),
-          ),
         ],
       ),
     );

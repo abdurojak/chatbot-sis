@@ -1,10 +1,47 @@
 import 'package:chatbot/component/app_theme.dart';
+import 'package:chatbot/guardian_home_screen.dart';
 import 'package:chatbot/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets(
+    'guardian can open assistant before login and SKPI asks for login',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(const MaterialApp(home: GuardianHomeScreen()));
+
+      expect(find.text('Academic Assistant'), findsOneWidget);
+      expect(find.textContaining('BAPAK/IBU'), findsOneWidget);
+      expect(find.textContaining('MAHASISWA'), findsNothing);
+      expect(find.text('Ruang Diskusi'), findsNothing);
+      expect(find.text('Notifikasi'), findsOneWidget);
+
+      await tester.tap(find.text('Academic Assistant'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Kalau Bapak/Ibu ingin melihat pilihan layanan SIS, saya bisa tampilkan daftarnya.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Hasil KHS'), findsNothing);
+      expect(find.text('Hasil SKPI'), findsNothing);
+      expect(find.byType(TextField), findsOneWidget);
+
+      await tester.tap(find.text('Lihat semua menu'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hasil KRS dan Jadwal Kuliah'), findsOneWidget);
+      expect(find.text('Hasil KHS'), findsOneWidget);
+      await tester.ensureVisible(find.text('Hasil SKPI'));
+      await tester.tap(find.text('Hasil SKPI'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dapatkan Akun Orang Tua'), findsOneWidget);
+      expect(find.text('Kode OTP'), findsNothing);
+    },
+  );
+
   test('app bar theme uses slate only in dark mode', () async {
     SharedPreferences.setMockInitialValues({});
     await AppThemeController.instance.updateDarkMode(true);
@@ -49,6 +86,7 @@ void main() {
 
     expect(avatar.backgroundColor, AppThemePalette.background);
     expect(image.assetName, 'assets/images/sis_bot_icon.png');
+    expect(find.text('Ruang Diskusi'), findsOneWidget);
   });
 
   testWidgets('home top and bottom bars use dark slate in dark mode', (
@@ -136,6 +174,27 @@ void main() {
     expect(find.textContaining('AHMAD'), findsOneWidget);
     expect(find.textContaining('ARDIANSYAH'), findsNothing);
     expect(find.textContaining('064102400001'), findsNothing);
+  });
+
+  testWidgets('guardian home greets the guardian instead of the student', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'token': 'token',
+      'idLogin': 'legacy-id',
+      'userid': 'guardian-user',
+      'nim': '',
+      'stdname': 'Nama Mahasiswa',
+      'parentname': 'Nama Wali',
+      'role': 'OTW',
+      'verified_guardian': true,
+    });
+
+    await tester.pumpWidget(const MaterialApp(home: GuardianHomeScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('NAMA WALI'), findsOneWidget);
+    expect(find.textContaining('NAMA MAHASISWA'), findsNothing);
   });
 
   testWidgets('home header does not use NIM when student name is missing', (

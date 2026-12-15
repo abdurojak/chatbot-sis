@@ -10,11 +10,13 @@ class MbkmExchangePage extends StatefulWidget {
     this.initialData,
     this.initialSemesterId,
     this.skipInitialLoad = false,
+    this.readOnly = false,
   });
 
   final MbkmExchangeCourseData? initialData;
   final String? initialSemesterId;
   final bool skipInitialLoad;
+  final bool readOnly;
 
   @override
   State<MbkmExchangePage> createState() => _MbkmExchangePageState();
@@ -758,37 +760,38 @@ class _MbkmExchangePageState extends State<MbkmExchangePage> {
             ),
           ]),
           const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerRight,
-            child: isApplied
-                ? Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.green.withAlpha(18),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: Colors.green.withAlpha(38)),
-                    ),
-                    child: const Text(
-                      'Sudah Diajukan',
-                      style: TextStyle(
-                        color: Colors.green,
-                        fontWeight: FontWeight.w700,
+          if (isApplied || !widget.readOnly)
+            Align(
+              alignment: Alignment.centerRight,
+              child: isApplied
+                  ? Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
                       ),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withAlpha(18),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: Colors.green.withAlpha(38)),
+                      ),
+                      child: const Text(
+                        'Sudah Diajukan',
+                        style: TextStyle(
+                          color: Colors.green,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    )
+                  : FilledButton.icon(
+                      onPressed: () => _applyCourse(course),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: primaryBlue,
+                        foregroundColor: Colors.white,
+                      ),
+                      icon: const Icon(Icons.send_rounded, size: 18),
+                      label: const Text('Ajukan'),
                     ),
-                  )
-                : FilledButton.icon(
-                    onPressed: () => _applyCourse(course),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: primaryBlue,
-                      foregroundColor: Colors.white,
-                    ),
-                    icon: const Icon(Icons.send_rounded, size: 18),
-                    label: const Text('Ajukan'),
-                  ),
-          ),
+            ),
         ],
       ),
     );
@@ -855,7 +858,7 @@ class _MbkmExchangePageState extends State<MbkmExchangePage> {
             _CourseDetail(label: 'Approval', value: course.approvalStatus),
             _CourseDetail(label: 'Remark', value: course.remark),
           ]),
-          if (canDelete) ...[
+          if (!widget.readOnly && canDelete) ...[
             const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerRight,

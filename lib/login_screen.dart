@@ -1,11 +1,11 @@
 import 'package:chatbot/component/app_theme.dart';
 import 'package:chatbot/component/authentication.dart';
-import 'package:chatbot/models/auth_models.dart';
 import 'package:chatbot/otp_screen.dart';
 import 'package:chatbot/services/auth_service.dart';
 import 'package:flutter/material.dart';
 
 import 'forgot_password_screen.dart';
+import 'guardian_account_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.guardianHome});
@@ -41,7 +41,10 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _login() async {
-    if (_emailController.text.isEmpty || _passwordController.text.isEmpty) {
+    if (_isLoading) return;
+    final identifier = _emailController.text.trim();
+    final secret = _passwordController.text;
+    if (identifier.isEmpty || secret.isEmpty) {
       _showMessage('Email & password wajib diisi');
       return;
     }
@@ -50,32 +53,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       final result = await AuthService.login(
-        user: _emailController.text,
-        password: _passwordController.text,
+        user: identifier,
+        password: secret,
       );
 
       if (result.isSuccess && result.session != null && result.idOtp != null) {
-        final session = result.session!;
-        final guardianHome = widget.guardianHome;
-        if (guardianHome != null) {
-          if (!session.isGuardian || session.idLogin.trim().isEmpty) {
-            _showMessage('Masuk dengan akun orang tua atau wali.');
-            return;
-          }
-          if (!mounted) return;
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (_) => OtpVerificationScreen(
-                idOtp: result.idOtp!,
-                onVerified: () => _saveGuardianSession(session),
-                destination: guardianHome,
-              ),
-            ),
-          );
-          return;
-        }
-
         await AuthStorage.saveSession(result.session!);
         AppThemeController.instance.updatePrimaryColor(result.session!.color);
 
@@ -98,11 +80,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<void> _saveGuardianSession(AuthSession session) async {
-    await AuthStorage.saveVerifiedGuardianSession(session);
-    AppThemeController.instance.updatePrimaryColor(session.color);
-  }
-
   void _showMessage(String msg) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
@@ -110,6 +87,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.guardianHome != null) return const GuardianAccountScreen();
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return Scaffold(
@@ -130,23 +108,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     color: Colors.white,
                   ),
                   const SizedBox(height: 60),
-                  if (widget.guardianHome != null) ...[
-                    const Text(
-                      'SIS Mobile Orang Tua',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                  ],
                   _inputField(
                     controller: _emailController,
                     icon: Icons.person,
-                    hint: widget.guardianHome == null
-                        ? 'Email / NIM'
-                        : 'Akun orang tua / wali',
+                    hint: 'Email / NIM',
                     textInputAction: TextInputAction.next,
                     onSubmitted: (_) => _passwordFocusNode.requestFocus(),
                   ),

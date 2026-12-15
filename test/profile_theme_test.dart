@@ -66,6 +66,41 @@ void main() {
     expect(find.text('Development Mode'), findsNothing);
   });
 
+  testWidgets('guardian profile distinguishes guardian from linked student', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'token': 'token',
+      'idLogin': 'legacy-id',
+      'userid': 'guardian-user',
+      'nim': '',
+      'stdname': 'Nama Mahasiswa',
+      'parentname': 'Nama Wali',
+      'role': 'OTW',
+      'verified_guardian': true,
+      'photo': _transparentPixelDataUrl,
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ProfilePage(guardianHome: (_) => const SizedBox()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nama Wali'), findsOneWidget);
+    expect(find.text('Mahasiswa terkait'), findsOneWidget);
+    expect(find.text('Nama Mahasiswa'), findsOneWidget);
+    expect(find.text('NIM mahasiswa'), findsNothing);
+    expect(
+      tester
+          .widget<CircleAvatar>(find.byType(CircleAvatar).first)
+          .backgroundImage,
+      isNull,
+    );
+  });
+
   testWidgets('ProfilePage logout clears session and shows login required', (
     tester,
   ) async {

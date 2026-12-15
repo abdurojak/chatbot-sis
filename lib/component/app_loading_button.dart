@@ -51,7 +51,9 @@ class AppLoadingButton extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Text(loadingLabel),
+                  Flexible(
+                    child: Text(loadingLabel, textAlign: TextAlign.center),
+                  ),
                 ],
               )
             : Row(
@@ -62,7 +64,7 @@ class AppLoadingButton extends StatelessWidget {
                     Icon(icon, size: 18),
                     const SizedBox(width: 8),
                   ],
-                  Text(label),
+                  Flexible(child: Text(label, textAlign: TextAlign.center)),
                 ],
               ),
       ),

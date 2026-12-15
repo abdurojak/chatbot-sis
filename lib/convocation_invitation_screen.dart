@@ -11,11 +11,13 @@ class ConvocationInvitationPage extends StatefulWidget {
     this.initialCards,
     this.initialIdLogin = '',
     this.skipInitialLoad = false,
+    this.readOnly = false,
   });
 
   final List<ConvocationInvitationCard>? initialCards;
   final String initialIdLogin;
   final bool skipInitialLoad;
+  final bool readOnly;
 
   @override
   State<ConvocationInvitationPage> createState() =>
@@ -212,32 +214,37 @@ class _ConvocationInvitationPageState extends State<ConvocationInvitationPage> {
               color: primaryBlue,
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Gunakan tombol di bawah untuk generate/cetak undangan PDF dari server.',
-            style: TextStyle(height: 1.4, color: AppThemePalette.textSecondary),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: _idLogin.isEmpty || _isGenerating
-                  ? null
-                  : _generateInvitation,
-              icon: _isGenerating
-                  ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.picture_as_pdf_rounded),
-              label: Text(
-                _isGenerating
-                    ? 'Generating Undangan...'
-                    : 'Generate / Refresh Undangan',
+          if (!widget.readOnly) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Gunakan tombol di bawah untuk generate/cetak undangan PDF dari server.',
+              style: TextStyle(
+                height: 1.4,
+                color: AppThemePalette.textSecondary,
               ),
             ),
-          ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _idLogin.isEmpty || _isGenerating
+                    ? null
+                    : _generateInvitation,
+                icon: _isGenerating
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.picture_as_pdf_rounded),
+                label: Text(
+                  _isGenerating
+                      ? 'Generating Undangan...'
+                      : 'Generate / Refresh Undangan',
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

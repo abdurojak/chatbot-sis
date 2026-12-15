@@ -1,7 +1,10 @@
 part of 'home_screen.dart';
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key});
+  const ProfilePage({super.key, this.guardianHome, this.refreshTick = 0});
+
+  final WidgetBuilder? guardianHome;
+  final int refreshTick;
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -19,9 +22,18 @@ class _ProfilePageState extends State<ProfilePage> {
     _loadProfileData();
   }
 
+  @override
+  void didUpdateWidget(covariant ProfilePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.refreshTick != oldWidget.refreshTick) _loadProfileData();
+  }
+
   Future<void> _loadProfileData() async {
+    if (!mounted) return;
     setState(() => _isLoading = true);
-    final session = await AuthStorage.loadSession();
+    final session = widget.guardianHome == null
+        ? await AuthStorage.loadSession()
+        : await AuthStorage.loadVerifiedGuardianSession();
     if (!mounted) return;
     setState(() {
       _session = session;
@@ -67,11 +79,22 @@ class _ProfilePageState extends State<ProfilePage> {
     await AuthStorage.clear();
     AppThemeController.instance.updatePrimaryColor(null);
     if (!mounted) return;
+    final guardianHome = widget.guardianHome;
+    if (guardianHome != null) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: guardianHome),
+      );
+      return;
+    }
     await _loadProfileData();
   }
 
   Widget _profileSummaryCard(AuthSession session) {
-    final photoBytes = _decodePhoto(session.photoBase64);
+    final isGuardian = widget.guardianHome != null;
+    final photoBytes = isGuardian ? null : _decodePhoto(session.photoBase64);
+    final accountName =
+        (isGuardian ? session.guardianName : session.studentName).trim();
     final roleLabel = _roleLabel(session.role);
     final statusLabel = session.isActive ? 'Aktif' : 'Tidak aktif';
     return Container(
@@ -106,8 +129,10 @@ class _ProfilePageState extends State<ProfilePage> {
           const SizedBox(height: 14),
           Center(
             child: Text(
-              session.studentName.trim().isNotEmpty
-                  ? session.studentName
+              accountName.isNotEmpty
+                  ? accountName
+                  : isGuardian
+                  ? 'Orang tua atau wali'
                   : 'Nama belum tersedia',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -151,9 +176,16 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
           ),
           const SizedBox(height: 18),
-          _profileInfoRow('Nim', session.nim),
-          _profileInfoRow('ID Login', session.idLogin),
-          _profileInfoRow('User ID', session.userId),
+          if (isGuardian) ...[
+            _profileInfoRow('Mahasiswa terkait', session.studentName),
+            if (session.nim.trim().isNotEmpty)
+              _profileInfoRow('NIM mahasiswa', session.nim),
+            _profileInfoRow('ID akun wali', session.userId),
+          ] else ...[
+            _profileInfoRow('Nim', session.nim),
+            _profileInfoRow('ID Login', session.idLogin),
+            _profileInfoRow('User ID', session.userId),
+          ],
           _profileInfoRow('Status', statusLabel),
         ],
       ),
@@ -216,7 +248,9 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Login Required',
+            widget.guardianHome == null
+                ? 'Login Required'
+                : 'Masuk sebagai wali',
             style: TextStyle(
               color: primaryBlue,
               fontSize: 17,
@@ -225,7 +259,9 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Masuk untuk melihat profil akademik Anda.',
+            widget.guardianHome == null
+                ? 'Masuk untuk melihat profil akademik Anda.'
+                : 'Masuk dengan akun orang tua atau wali untuk melihat data mahasiswa yang terhubung.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppThemePalette.textSecondary),
           ),
@@ -234,7 +270,10 @@ class _ProfilePageState extends State<ProfilePage> {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
+                MaterialPageRoute(
+                  builder: (_) =>
+                      LoginScreen(guardianHome: widget.guardianHome),
+                ),
               ).then((_) => _loadProfileData());
             },
             style: ElevatedButton.styleFrom(

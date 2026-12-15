@@ -2,9 +2,9 @@
 
 ## SIS Mobile Orang Tua
 
-Varian orang tua memakai akun SIS dengan peran `OTW` dan verifikasi OTP.
-Menu mencakup hasil KRS, jadwal kuliah per semester, hasil KHS, transkrip,
-serta tampilan tagihan dan riwayat pembayaran.
+Academic Assistant bisa digunakan sebelum login. Untuk membuka data pribadi
+mahasiswa, masuk dengan akun SIS berperan `OTW` dan verifikasi OTP. KRS, KHS,
+SKPI, KPU, transkrip, tagihan, MBKM, dan wisuda tersedia untuk dilihat.
 
 ```sh
 flutter pub get

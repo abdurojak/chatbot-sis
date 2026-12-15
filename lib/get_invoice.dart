@@ -28,6 +28,8 @@ class InvoicePage extends StatefulWidget {
 class _InvoicePageState extends State<InvoicePage> {
   Color get primaryBlue => AppThemePalette.primary;
   bool isLoading = true;
+  bool _invoicesFailed = false;
+  bool _paymentHistoryFailed = false;
   List invoiceList = [];
   // --- TAMBAHKAN INI ---
   bool canGenerateInvoice = false;
@@ -57,12 +59,15 @@ class _InvoicePageState extends State<InvoicePage> {
   }
 
   void _applyDashboard(InvoiceDashboardData dashboard) {
+    _invoicesFailed = dashboard.invoicesFailed;
+    _paymentHistoryFailed = dashboard.paymentHistoryFailed;
     singleInvoice = dashboard.invoices.singleInvoice;
     detailInvoices = dashboard.invoices.detailInvoices;
     camabaInvoices = dashboard.invoices.camabaInvoices;
     paymentHistory = dashboard.paymentHistory;
     openInvoiceData = dashboard.openInvoiceAction;
-    canGenerateInvoice = !widget.readOnly && dashboard.openInvoiceAction != null;
+    canGenerateInvoice =
+        !widget.readOnly && dashboard.openInvoiceAction != null;
 
     selectedDetailIndexes = [
       for (int i = 0; i < detailInvoices.length; i++)
@@ -777,6 +782,9 @@ class _InvoicePageState extends State<InvoicePage> {
   }
 
   Widget _buildHistoryTab() {
+    if (_paymentHistoryFailed) {
+      return _buildLoadError('Riwayat pembayaran gagal dimuat.');
+    }
     if (paymentHistory.isEmpty) {
       return Center(
         child: Text(
@@ -959,6 +967,9 @@ class _InvoicePageState extends State<InvoicePage> {
 
   // Widget untuk item rincian dengan checkbox (BPP Pokok, SKS, dll)
   Widget _buildActiveInvoiceTab() {
+    if (_invoicesFailed) {
+      return _buildLoadError('Tagihan aktif gagal dimuat.');
+    }
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
@@ -982,6 +993,18 @@ class _InvoicePageState extends State<InvoicePage> {
             ),
           ),
       ],
+    );
+  }
+
+  Widget _buildLoadError(String message) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(message, textAlign: TextAlign.center),
+          TextButton(onPressed: fetchInvoices, child: const Text('Coba Lagi')),
+        ],
+      ),
     );
   }
 

@@ -4,12 +4,16 @@ class ChatPage extends StatelessWidget {
   final Listenable? themeTick;
   final int notificationCount;
   final VoidCallback? onOpenNotifications;
+  final WidgetBuilder? guardianHome;
+  final VoidCallback? onReturn;
 
   const ChatPage({
     super.key,
     this.themeTick,
     this.notificationCount = 0,
     this.onOpenNotifications,
+    this.guardianHome,
+    this.onReturn,
   });
 
   static Color get primaryBlue => AppThemePalette.primary;
@@ -42,26 +46,31 @@ class ChatPage extends StatelessWidget {
               subtitle: 'Tanya seputar akademik',
               icon: Icons.account_balance,
               iconAsset: _sisBotIconAsset,
-              onTap: () {
-                Navigator.push(
+              onTap: () async {
+                await Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const ChatDetailPage()),
+                  MaterialPageRoute(
+                    builder: (_) => ChatDetailPage(guardianHome: guardianHome),
+                  ),
                 );
+                onReturn?.call();
               },
             ),
             const SizedBox(height: 14),
-            _homeChatCard(
-              title: 'Ruang Diskusi',
-              subtitle: 'Chat dengan dosen, kelas, dan kontak lainnya',
-              icon: Icons.forum_rounded,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const DiscussionPage()),
-                );
-              },
-            ),
-            const SizedBox(height: 14),
+            if (guardianHome == null) ...[
+              _homeChatCard(
+                title: 'Ruang Diskusi',
+                subtitle: 'Chat dengan dosen, kelas, dan kontak lainnya',
+                icon: Icons.forum_rounded,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const DiscussionPage()),
+                  );
+                },
+              ),
+              const SizedBox(height: 14),
+            ],
             _homeChatCard(
               title: 'Notifikasi',
               subtitle: 'Lihat pemberitahuan akademik terbaru',

@@ -7,7 +7,9 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 class ChatDetailPage extends StatefulWidget {
-  const ChatDetailPage({super.key});
+  const ChatDetailPage({super.key, this.guardianHome});
+
+  final WidgetBuilder? guardianHome;
 
   @override
   State<ChatDetailPage> createState() => ChatDetailPageState();
@@ -36,17 +38,20 @@ class ChatDetailPageState extends State<ChatDetailPage> {
   @override
   void initState() {
     super.initState();
-    _loadSessionData();
+    if (widget.guardianHome == null) _loadSessionData();
 
     chatWidgets.addAll([
       _botBubble(
-        "Halo! Saya Academic Assistant, asisten akademik digital "
-        "yang siap menemani anda.\n\n"
-        "Saya bisa membantu anda mengecek status pembayaran, "
-        "KRS, hasil akademik, jadwal perkuliahan, hingga "
-        "memberikan solusi awal untuk berbagai kendala akademikmu.\n\n"
-        "Tinggal bilang kebutuhanmu, saya bantu ya",
+        widget.guardianHome != null
+            ? 'Halo, Bapak/Ibu! Saya Academic Assistant. Silakan tanyakan informasi umum tentang SIS. Untuk melihat KRS, nilai, jadwal, atau tagihan mahasiswa yang terhubung, masuk dengan akun orang tua atau wali.'
+            : "Halo! Saya Academic Assistant, asisten akademik digital "
+                  "yang siap menemani anda.\n\n"
+                  "Saya bisa membantu anda mengecek status pembayaran, "
+                  "KRS, hasil akademik, jadwal perkuliahan, hingga "
+                  "memberikan solusi awal untuk berbagai kendala akademikmu.\n\n"
+                  "Tinggal bilang kebutuhanmu, saya bantu ya",
       ),
+      if (widget.guardianHome != null) _guardianMenuOffer(),
 
       // _userBubble("Kartu Rencana Studi"),
 
@@ -56,6 +61,46 @@ class ChatDetailPageState extends State<ChatDetailPage> {
 
       // const SizedBox(height: 12),
     ]);
+  }
+
+  Widget _guardianMenuOffer() {
+    return _botBubble(
+      'Kalau Bapak/Ibu ingin melihat pilihan layanan SIS, saya bisa tampilkan daftarnya.',
+      action: ActionChip(
+        visualDensity: VisualDensity.compact,
+        shape: const StadiumBorder(),
+        side: BorderSide.none,
+        backgroundColor: AppThemePalette.primary.withValues(alpha: 0.12),
+        label: const Text('Lihat semua menu'),
+        labelStyle: TextStyle(
+          color: AppThemePalette.textPrimary,
+          fontWeight: FontWeight.w600,
+        ),
+        onPressed: () => _appendWidgets([
+          _userBubble('Lihat semua menu'),
+          _botMenuFromApi(const [
+            {'title': 'Hasil KRS dan Jadwal Kuliah', 'payload': 'Hasil KRS'},
+            {'title': 'Hasil KHS', 'payload': 'Hasil KHS'},
+            {'title': 'Hasil SKPI', 'payload': 'Hasil SKPI'},
+            {'title': 'Transkrip Nilai', 'payload': 'Hasil Transkrip'},
+            {
+              'title': 'Kartu Peserta Ujian',
+              'payload': 'Hasil Kartu Peserta Ujian',
+            },
+            {
+              'title': 'Tagihan dan Riwayat Pembayaran',
+              'payload': 'Status Pembayaran',
+            },
+            {'title': 'MBKM Outbound', 'payload': 'Hasil MB Outbound Non PT'},
+            {
+              'title': 'Pertukaran Mahasiswa',
+              'payload': 'Hasil Pertukaran Mahasiswa',
+            },
+            {'title': 'Wisuda', 'payload': 'Hasil Wisuda'},
+          ]),
+        ]),
+      ),
+    );
   }
 
   Future<void> _loadSessionData() async {
@@ -206,6 +251,7 @@ class ChatDetailPageState extends State<ChatDetailPage> {
                   payload: payload,
                   sendMessage: sendMessage,
                   addBotWidgets: addBotWidgets,
+                  guardianHome: widget.guardianHome,
                 );
 
                 if (!handled) {
@@ -298,7 +344,11 @@ class ChatDetailPageState extends State<ChatDetailPage> {
   }
 
   // ================= BOT BUBBLE =================
-  Widget _botBubble(String text) {
+  Widget _botBubble(String text, {Widget? action}) {
+    final message = Text(
+      text,
+      style: TextStyle(fontSize: 14, color: AppThemePalette.textPrimary),
+    );
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
@@ -307,10 +357,13 @@ class ChatDetailPageState extends State<ChatDetailPage> {
           color: _botBubbleColor,
           borderRadius: BorderRadius.circular(18),
         ),
-        child: Text(
-          text,
-          style: TextStyle(fontSize: 14, color: AppThemePalette.textPrimary),
-        ),
+        child: action == null
+            ? message
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [message, const SizedBox(height: 8), action],
+              ),
       ),
     );
   }

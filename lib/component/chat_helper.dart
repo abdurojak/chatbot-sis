@@ -1,4 +1,5 @@
 import 'package:chatbot/component/krs_requirement_buble.dart';
+import 'package:chatbot/component/authentication.dart';
 import 'package:chatbot/convocation_screen.dart';
 import 'package:chatbot/fill_krs.dart';
 import 'package:chatbot/get_invoice.dart';
@@ -21,13 +22,20 @@ class BotActionHandle {
     required String payload,
     required Function(String) sendMessage,
     required Function(List<Widget>) addBotWidgets,
+    WidgetBuilder? guardianHome,
   }) async {
-    final session = await SessionService.loadSession();
+    final readOnly = guardianHome != null;
+    final session = readOnly
+        ? await AuthStorage.loadVerifiedGuardianSession()
+        : await SessionService.loadSession();
     final token = session?.token;
     final idLogin = session?.idLogin;
 
     Future<bool> requireLogin() async {
-      if (token != null && idLogin != null) {
+      if (token != null &&
+          token.isNotEmpty &&
+          idLogin != null &&
+          idLogin.isNotEmpty) {
         return true;
       }
 
@@ -35,12 +43,17 @@ class BotActionHandle {
         return false;
       }
 
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
+      final login = MaterialPageRoute<bool>(
+        builder: (_) => LoginScreen(guardianHome: guardianHome),
       );
+      if (readOnly) {
+        return await Navigator.push(context, login) == true;
+      }
+      Navigator.push(context, login);
       return false;
     }
+
+    if (readOnly && payload == 'Transaksi KRS') payload = 'Hasil KRS';
 
     switch (payload) {
       case 'Transaksi KRS':
@@ -107,7 +120,9 @@ class BotActionHandle {
         if (!context.mounted) return true;
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const HasilKrsPage()),
+          MaterialPageRoute(
+            builder: (_) => HasilKrsPage(showSchedule: readOnly),
+          ),
         );
         return true;
 
@@ -130,7 +145,7 @@ class BotActionHandle {
         if (!context.mounted) return true;
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const HasilSkpiPage()),
+          MaterialPageRoute(builder: (_) => HasilSkpiPage(readOnly: readOnly)),
         );
         return true;
 
@@ -142,7 +157,7 @@ class BotActionHandle {
         if (!context.mounted) return true;
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const HasilSkpiPage()),
+          MaterialPageRoute(builder: (_) => HasilSkpiPage(readOnly: readOnly)),
         );
         return true;
 
@@ -199,7 +214,9 @@ class BotActionHandle {
         if (!context.mounted) return true;
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const MbkmOutboundPage()),
+          MaterialPageRoute(
+            builder: (_) => MbkmOutboundPage(readOnly: readOnly),
+          ),
         );
         return true;
 
@@ -210,7 +227,9 @@ class BotActionHandle {
         if (!context.mounted) return true;
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const MbkmOutboundPage()),
+          MaterialPageRoute(
+            builder: (_) => MbkmOutboundPage(readOnly: readOnly),
+          ),
         );
         return true;
 
@@ -221,7 +240,9 @@ class BotActionHandle {
         if (!context.mounted) return true;
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const MbkmExchangePage()),
+          MaterialPageRoute(
+            builder: (_) => MbkmExchangePage(readOnly: readOnly),
+          ),
         );
         return true;
 
@@ -232,7 +253,7 @@ class BotActionHandle {
         if (!context.mounted) return true;
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const InvoicePage()),
+          MaterialPageRoute(builder: (_) => InvoicePage(readOnly: readOnly)),
         );
         return true;
 
@@ -243,7 +264,7 @@ class BotActionHandle {
         if (!context.mounted) return true;
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const InvoicePage()),
+          MaterialPageRoute(builder: (_) => InvoicePage(readOnly: readOnly)),
         );
         return true;
 
@@ -255,7 +276,9 @@ class BotActionHandle {
         if (!context.mounted) return true;
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const ConvocationPage()),
+          MaterialPageRoute(
+            builder: (_) => ConvocationPage(readOnly: readOnly),
+          ),
         );
         return true;
 
@@ -267,7 +290,9 @@ class BotActionHandle {
         if (!context.mounted) return true;
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const ConvocationPage()),
+          MaterialPageRoute(
+            builder: (_) => ConvocationPage(readOnly: readOnly),
+          ),
         );
         return true;
 

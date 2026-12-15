@@ -14,10 +14,12 @@ class ConvocationPage extends StatefulWidget {
     super.key,
     this.initialData,
     this.skipInitialLoad = false,
+    this.readOnly = false,
   });
 
   final ConvocationData? initialData;
   final bool skipInitialLoad;
+  final bool readOnly;
 
   @override
   State<ConvocationPage> createState() => _ConvocationPageState();
@@ -285,7 +287,9 @@ class _ConvocationPageState extends State<ConvocationPage> {
   @override
   Widget build(BuildContext context) {
     final data = _data;
-    final steps = data?.buildSteps() ?? const <ConvocationStep>[];
+    final steps =
+        data?.buildSteps(readOnly: widget.readOnly) ??
+        const <ConvocationStep>[];
 
     return Scaffold(
       backgroundColor: AppThemePalette.background,
@@ -374,9 +378,11 @@ class _ConvocationPageState extends State<ConvocationPage> {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Pantau tahapan wisuda Anda dari yudisium sampai undangan.',
-            style: TextStyle(color: Colors.white, height: 1.45),
+          Text(
+            widget.readOnly
+                ? 'Lihat tahapan wisuda mahasiswa, dari yudisium hingga undangan.'
+                : 'Pantau tahapan wisuda Anda dari yudisium sampai undangan.',
+            style: const TextStyle(color: Colors.white, height: 1.45),
           ),
         ],
       ),
@@ -384,6 +390,14 @@ class _ConvocationPageState extends State<ConvocationPage> {
   }
 
   Widget _buildStepCard(ConvocationStep step, ConvocationData? data) {
+    final displayTitle = widget.readOnly
+        ? switch (step.title) {
+            'Aplikasi' => 'Pendaftaran',
+            'Unggah Pendamping' => 'Foto Pendamping',
+            'Buat Undangan' => 'Undangan',
+            _ => step.title,
+          }
+        : step.title;
     final accent = switch (step.state) {
       ConvocationStepState.done => Colors.green.shade600,
       ConvocationStepState.current => primaryBlue,
@@ -470,7 +484,7 @@ class _ConvocationPageState extends State<ConvocationPage> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    step.title,
+                    displayTitle,
                     style: TextStyle(
                       color: AppThemePalette.textPrimary,
                       fontSize: 17,
@@ -493,7 +507,9 @@ class _ConvocationPageState extends State<ConvocationPage> {
                       height: 1.45,
                     ),
                   ),
-                  if (step.title == 'Aplikasi' && data?.canApply == true) ...[
+                  if (!widget.readOnly &&
+                      step.title == 'Aplikasi' &&
+                      data?.canApply == true) ...[
                     const SizedBox(height: 14),
                     FilledButton.icon(
                       onPressed: () async {
@@ -518,7 +534,8 @@ class _ConvocationPageState extends State<ConvocationPage> {
                       label: const Text('Isi Aplikasi'),
                     ),
                   ],
-                  if (step.title == 'Unggah Pendamping' &&
+                  if (!widget.readOnly &&
+                      step.title == 'Unggah Pendamping' &&
                       data?.canCreateInvitation == true) ...[
                     const SizedBox(height: 14),
                     FilledButton.icon(
@@ -532,14 +549,17 @@ class _ConvocationPageState extends State<ConvocationPage> {
                     ),
                   ],
                   if (step.title == 'Buat Undangan' &&
-                      data?.canCreateInvitation == true) ...[
+                      (widget.readOnly ||
+                          data?.canCreateInvitation == true)) ...[
                     const SizedBox(height: 14),
                     FilledButton.icon(
                       onPressed: () {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const ConvocationInvitationPage(),
+                            builder: (_) => ConvocationInvitationPage(
+                              readOnly: widget.readOnly,
+                            ),
                           ),
                         );
                       },

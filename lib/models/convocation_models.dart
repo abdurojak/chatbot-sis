@@ -134,7 +134,7 @@ class ConvocationData {
     return parts.join(' | ');
   }
 
-  List<ConvocationStep> buildSteps() {
+  List<ConvocationStep> buildSteps({bool readOnly = false}) {
     final stepDoneFlags = <bool>[
       isYudisiumDone,
       hasApplication,
@@ -151,13 +151,21 @@ class ConvocationData {
       'Buat Undangan',
     ];
 
-    const descriptions = <String>[
-      'Pastikan status yudisium sudah memenuhi syarat untuk mendaftar wisuda.',
-      'Lengkapi formulir pendaftaran wisuda setelah status yudisium dinyatakan siap.',
-      'Tagihan akan tersedia setelah aplikasi wisuda berhasil diajukan.',
-      'Unggah foto pendamping setelah tahap tagihan tersedia (opsional).',
-      'Buat undangan setelah tagihan selesai.',
-    ];
+    final descriptions = readOnly
+        ? const <String>[
+            'Status yudisium menentukan kesiapan mahasiswa untuk mendaftar wisuda.',
+            'Status formulir pendaftaran wisuda mahasiswa.',
+            'Tagihan tersedia setelah pendaftaran wisuda diajukan.',
+            'Status foto pendamping wisuda, jika ada.',
+            'Undangan tersedia setelah persyaratan wisuda terpenuhi.',
+          ]
+        : const <String>[
+            'Pastikan status yudisium sudah memenuhi syarat untuk mendaftar wisuda.',
+            'Lengkapi formulir pendaftaran wisuda setelah status yudisium dinyatakan siap.',
+            'Tagihan akan tersedia setelah aplikasi wisuda berhasil diajukan.',
+            'Unggah foto pendamping setelah tahap tagihan tersedia (opsional).',
+            'Buat undangan setelah tagihan selesai.',
+          ];
 
     final steps = <ConvocationStep>[];
     for (var index = 0; index < titles.length; index++) {
