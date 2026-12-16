@@ -14,12 +14,30 @@ flutter build apk --debug -t lib/main_guardian.dart
 
 Di Android, target tersebut memakai ID `id.ac.trisakti.sis.mobile.guardian`
 agar dapat dipasang berdampingan dengan SIS Mobile. Untuk rilis Android,
-siapkan konfigurasi signing di `android/key.properties`. Rilis sebagai aplikasi
-iOS terpisah memerlukan bundle ID dan provisioning tersendiri.
+siapkan konfigurasi signing di `android/key.properties`.
 
 Pengujian integrasi memerlukan akun uji `OTW` dengan akses OTP dan data
 mahasiswa yang terhubung. Backend SIS harus membatasi akun wali ke data
 mahasiswa yang terhubung dan menolak operasi perubahan data.
+
+### iOS untuk TestFlight dan App Store
+
+Daftarkan App ID `id.ac.trisakti.sis.mobile.guardian` di tim Apple Developer
+Trisakti. Di App Store Connect, buat entri **SIS Mobile Orang Tua** dengan
+bundle ID tersebut.
+
+Di Mac, jalankan `flutter pub get` dan `pod install --project-directory=ios`.
+Buka `ios/Runner.xcworkspace` di Xcode, pilih scheme `guardian`, lalu atur
+team dan signing untuk konfigurasi `Debug-guardian`, `Profile-guardian`,
+dan `Release-guardian` pada target Runner.
+
+```sh
+flutter run --flavor guardian -t lib/main_guardian.dart
+flutter build ipa --release --flavor guardian -t lib/main_guardian.dart
+```
+
+Unggah IPA dari `build/ios/ipa/` melalui Transporter, atau distribusikan
+archive dari `build/ios/archive/` melalui Xcode Organizer.
 
 A new Flutter project.
 
